@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, HTTPException, status, Query
 
-from app.core.schemas.weather import WeatherResponse
+from app.core.schemas.weather import WeatherResponse, WeatherCurrentResponse
 from app.core.dependencies.db import DependsSession
 from app.api.weather.service import WeatherService
 
@@ -60,3 +60,28 @@ async def get_weather_by_date_range(
         session, date_from, date_to, city
     )
     return [WeatherResponse.model_validate(w) for w in weather_list]
+
+
+@router.get("/current", response_model=WeatherCurrentResponse)
+async def get_current_weather(
+    session: DependsSession,
+    city: str = Query(..., description="Название города"),
+    save: bool = Query(False, description="Сохранять ли в БД"),
+):
+    """
+    Получает текущую погоду напрямую без сохранения в БД.
+    """
+    try:
+        if save:
+            weather = await WeatherService.fetch_and_save_weather(
+                session=session, city=city
+            )
+            return WeatherCurrentResponse.model_validate(weather)
+
+        weather_data = await WeatherService.get_current_weather(city)
+        return WeatherCurrentResponse.model_validate(weather_data)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Failed to fetch weather data: {str(e)}",
+        )
