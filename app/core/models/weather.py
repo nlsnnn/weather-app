@@ -8,7 +8,7 @@ from app.core.models import Base, pk, created_at
 class Weather(Base):
     id: Mapped[pk]
     city: Mapped[str] = mapped_column()
-    tempreature: Mapped[float] = mapped_column()
+    temperature: Mapped[float] = mapped_column()
     feels_like: Mapped[float] = mapped_column(nullable=True)
     humidity: Mapped[int] = mapped_column(nullable=True)
     pressure: Mapped[int] = mapped_column(nullable=True)
