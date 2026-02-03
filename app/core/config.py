@@ -6,6 +6,12 @@ class DatabaseConfig(BaseModel):
     url: str
 
 
+class WeatherAPIConfig(BaseModel):
+    api_key: str
+    base_url: str = "https://api.weatherapi.com/v1"
+    default_city: str = "Almetyevsk"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -17,6 +23,7 @@ class Settings(BaseSettings):
 
     debug: bool = False
     db: DatabaseConfig
+    weather_api: WeatherAPIConfig
 
 
 settings = Settings()
