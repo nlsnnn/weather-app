@@ -15,7 +15,7 @@ class Weather(Base):
     wind_speed: Mapped[float] = mapped_column(nullable=True)
     description: Mapped[str] = mapped_column(nullable=True)
 
-    timestamp: Mapped[datetime] = mapped_column(TIMESTAMP)
+    timestamp: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True))
     created_at: Mapped[created_at]
 
     __table_args__ = (

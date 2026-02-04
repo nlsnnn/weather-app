@@ -1,7 +1,7 @@
 import httpx
 import logging
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.core.config import settings
 from app.core.schemas.weather import WeatherBase
@@ -41,6 +41,9 @@ class WeatherAPIClient:
                 current = data["current"]
                 location = data["location"]
 
+                localtime_epoch = location.get("localtime_epoch")
+                timestamp_utc = datetime.fromtimestamp(localtime_epoch, tz=timezone.utc)
+
                 return WeatherBase(
                     city=location.get("name", city),
                     temperature=current.get("temp_c"),
@@ -49,7 +52,7 @@ class WeatherAPIClient:
                     pressure=current.get("pressure_mb"),
                     wind_speed=current.get("wind_kph"),
                     description=current.get("condition", {}).get("text"),
-                    timestamp=datetime.fromtimestamp(location.get("localtime_epoch")),
+                    timestamp=timestamp_utc,
                 )
 
             except httpx.TimeoutException:

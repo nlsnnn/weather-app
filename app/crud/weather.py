@@ -68,7 +68,10 @@ async def get_weather_by_date_range(
     """Получает записи о погоде за указанный период, с возможностью фильтровать по городу"""
     stmt = (
         select(Weather)
-        .where(Weather.timestamp >= date_from, Weather.timestamp <= date_to)
+        .where(
+            Weather.timestamp >= date_from.replace(tzinfo=None),
+            Weather.timestamp <= date_to.replace(tzinfo=None),
+        )
         .order_by(desc(Weather.timestamp))
     )
 
