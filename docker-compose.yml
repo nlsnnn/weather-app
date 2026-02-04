@@ -1,11 +1,106 @@
 services:
-  db:
+  # PostgreSQL
+  weather-db:
     image: postgres:16-alpine
-    hostname: db
+    container_name: weath_db
+    env_file:
+      - .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     ports:
       - "${POSTGRES_PORT}:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - weath_network
+
+  # API (FastAPI)
+  backend:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: weath_backend
+    env_file:
+      - .env
     environment:
-      - POSTGRES_DB=${POSTGRES_DB}
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - PYTHONPATH=/code
+    ports:
+      - "8000:8000"
+    depends_on:
+      weather-db:
+        condition: service_healthy
+    volumes:
+      - ./app:/code/app
+    working_dir: /code
+
+    networks:
+      - weath_network
     restart: unless-stopped
+
+  # Worker для автоматического обновления погоды
+  worker:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: weath_worker
+    env_file:
+      - .env
+    environment:
+      - PYTHONPATH=/code
+    depends_on:
+      weather-db:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    volumes:
+      - ./app:/code/app
+    working_dir: /code
+    command: sh -c "cd app && python worker.py"
+    networks:
+      - weath_network
+    restart: unless-stopped
+
+  # Frontend (React + Vite)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: weath_frontend
+    environment:
+      VITE_API_URL: "http://localhost:8000"
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - weath_network
+    restart: unless-stopped
+
+  # Nginx (reverse proxy)
+  nginx:
+    image: nginx:alpine
+    container_name: weath_nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - weath_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+
+networks:
+  weath_network:
+    driver: bridge

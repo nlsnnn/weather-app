@@ -4,7 +4,7 @@ import random
 from datetime import datetime, timedelta, timezone
 
 from app.core.db.helper import db_helper
-from app.crud.weather import create_weather
+from app.crud.weather import create_weather, get_recent_weather
 
 
 CITY = "Almetyevsk"
@@ -68,6 +68,15 @@ async def seed_weather_data():
     print(f"⏰ Интервал: {INTERVAL_MINUTES} минут")
     print()
 
+    # Проверяем количество записей в БД
+    async with db_helper.session_maker() as session:
+        existing_records = await get_recent_weather(session, limit=51, city=CITY)
+        if len(existing_records) > 50:
+            print(f"ℹ️  В БД уже есть {len(existing_records)} записей для города {CITY}.")
+            print("⚠️  Заполнение БД не требуется (больше 50 записей).")
+            print()
+            return
+
     # Начальное время
     end_time = datetime.now(timezone.utc)
     start_time = end_time - timedelta(minutes=RECORDS_COUNT * INTERVAL_MINUTES)
@@ -109,7 +118,6 @@ async def seed_weather_data():
         print(f"   • Первая запись: {start_time.strftime('%Y-%m-%d %H:%M UTC')}")
         print(f"   • Последняя запись: {timestamp.strftime('%Y-%m-%d %H:%M UTC')}")
         print()
-        print("Теперь вы можете запустить фронтенд и увидеть график!")
 
 
 async def main():
